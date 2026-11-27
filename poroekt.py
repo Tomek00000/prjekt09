@@ -1,5 +1,7 @@
 
 
+
+
 import tkinter as tk
 import random
 import math
@@ -13,21 +15,24 @@ class CityRoadGenerator:
         self.root.geometry("1100x750")
         self.root.configure(bg="#202020")
 
+        # MAPA MIASTA
         self.canvas = tk.Canvas(
             root,
             bg="#416b45",
             highlightthickness=0
         )
-        self.canvas.pack(fill="both", expand=True, padx=10, pady=10)
+        self.canvas.pack(fill="both", expand=True, padx=10, pady=(10, 0))
 
-        controls = tk.Frame(root, bg="#202020")
-        controls.pack(fill="x", pady=10)
+        # SZARY PASEK
+        controls = tk.Frame(root, bg="#777777", height=65)
+        controls.pack(fill="x", padx=10, pady=10)
+        controls.pack_propagate(False)
 
         tk.Label(
             controls,
             text="GESTOSC DROG:",
             fg="white",
-            bg="#202020"
+            bg="#777777"
         ).pack(side="left", padx=10)
 
         self.density = tk.Scale(
@@ -35,7 +40,7 @@ class CityRoadGenerator:
             from_=3,
             to=10,
             orient="horizontal",
-            bg="#202020",
+            bg="#777777",
             fg="white",
             highlightthickness=0
         )
@@ -49,10 +54,96 @@ class CityRoadGenerator:
             bg="#1685db",
             fg="white",
             font=("Arial", 11, "bold")
-        ).pack(side="left", padx=20)
+        ).pack(side="left", padx=10)
+
+        # ZEGAR
+        self.game_minutes = 8 * 60
+        self.time_speed = 1
+        self.time_running = True
+
+        self.clock_label = tk.Label(
+            controls,
+            text="08:00",
+            font=("Arial", 22, "bold"),
+            fg="#00ff88",
+            bg="#777777"
+        )
+        self.clock_label.pack(side="right", padx=20)
+
+        tk.Button(
+            controls,
+            text="▶ START",
+            command=self.start_time,
+            bg="#16853b",
+            fg="white",
+            font=("Arial", 10, "bold"),
+            relief="flat",
+            padx=12
+        ).pack(side="right", padx=4)
+
+        tk.Button(
+            controls,
+            text="⏸ PAUZA",
+            command=self.pause_time,
+            bg="#bb7722",
+            fg="white",
+            font=("Arial", 10, "bold"),
+            relief="flat",
+            padx=12
+        ).pack(side="right", padx=4)
+
+        self.speed_button = tk.Button(
+            controls,
+            text="⏩ 1x",
+            command=self.change_speed,
+            bg="#1685db",
+            fg="white",
+            font=("Arial", 10, "bold"),
+            relief="flat",
+            padx=12
+        )
+        self.speed_button.pack(side="right", padx=4)
 
         self.canvas.bind("<Configure>", self.generate)
+
         self.generate()
+        self.update_clock()
+
+    # =====================================
+    # ZEGAR
+    # =====================================
+
+    def update_clock(self):
+
+        hours = (self.game_minutes // 60) % 24
+        minutes = self.game_minutes % 60
+
+        self.clock_label.config(
+            text=f"{hours:02d}:{minutes:02d}"
+        )
+
+        if self.time_running:
+            self.game_minutes += self.time_speed
+
+        self.root.after(1000, self.update_clock)
+
+    def start_time(self):
+        self.time_running = True
+
+    def pause_time(self):
+        self.time_running = False
+
+    def change_speed(self):
+
+        speeds = [1, 2, 5, 10]
+        index = speeds.index(self.time_speed)
+        index = (index + 1) % len(speeds)
+
+        self.time_speed = speeds[index]
+
+        self.speed_button.config(
+            text=f"⏩ {self.time_speed}x"
+        )
 
     # =====================================
     # ODLEGLOSC PUNKTU OD ODCINKA
@@ -83,7 +174,7 @@ class CityRoadGenerator:
         return math.dist(p, nearest)
 
     # =====================================
-    # SPRAWDZANIE KOLIZJI DROG
+    # KOLIZJE DROG
     # =====================================
 
     def road_collision(
@@ -221,6 +312,9 @@ class CityRoadGenerator:
 
         for _ in range(density + 3):
 
+            if not roads:
+                break
+
             parent, _ = random.choice(roads)
 
             if len(parent) < 4:
@@ -254,6 +348,9 @@ class CityRoadGenerator:
 
         for _ in range(max(2, density // 2)):
 
+            if not roads:
+                break
+
             parent, _ = random.choice(roads)
 
             if len(parent) < 4:
@@ -284,12 +381,11 @@ class CityRoadGenerator:
         return roads
 
     # =====================================
-    # RYSOWANIE CHODNIKOW
+    # CHODNIKI
     # =====================================
 
     def draw_sidewalks(self, roads):
 
-        # Najpierw wszystkie chodniki
         for points, road_width in roads:
 
             flat = []
@@ -310,7 +406,7 @@ class CityRoadGenerator:
             )
 
     # =====================================
-    # RYSOWANIE ASFALTU
+    # ASFALT
     # =====================================
 
     def draw_road(self, points, road_width):
@@ -351,7 +447,7 @@ class CityRoadGenerator:
             )
 
     # =====================================
-    # SPRAWDZANIE CZY DOM JEST BEZPIECZNY
+    # BEZPIECZENSTWO BUDYNKOW
     # =====================================
 
     def building_safe(self, rect, roads, buildings, parks):
@@ -366,7 +462,6 @@ class CityRoadGenerator:
             (x + w / 2, y + h / 2)
         ]
 
-        # Odstep od ulic i chodnikow
         for points, road_width in roads:
 
             clearance = road_width / 2 + 17
@@ -380,7 +475,6 @@ class CityRoadGenerator:
                     ) < clearance:
                         return False
 
-        # Odstep od innych budynkow
         for bx, by, bw, bh in buildings:
 
             gap = 8
@@ -393,7 +487,6 @@ class CityRoadGenerator:
             ):
                 return False
 
-        # Nie budujemy na terenach parkowych
         for px, py, pw, ph in parks:
 
             if (
@@ -407,14 +500,13 @@ class CityRoadGenerator:
         return True
 
     # =====================================
-    # DOMY TYLKO PRZY ULICACH
+    # BUDYNKI
     # =====================================
 
     def create_buildings(self, width, height, roads, parks):
 
         buildings = []
 
-        # Limit zabudowy
         max_buildings = 45
 
         for points, road_width in roads:
@@ -422,7 +514,6 @@ class CityRoadGenerator:
             if len(points) < 3:
                 continue
 
-            # Odstepy pomiedzy potencjalnymi domami
             for i in range(1, len(points) - 1, 3):
 
                 if len(buildings) >= max_buildings:
@@ -436,10 +527,8 @@ class CityRoadGenerator:
                     p2[0] - p1[0]
                 )
 
-                # Kierunki prostopadle do ulicy
                 for side in [-1, 1]:
 
-                    # Nie kazde miejsce musi miec domek
                     if random.random() < 0.35:
                         continue
 
@@ -470,7 +559,6 @@ class CityRoadGenerator:
 
                     buildings.append(rect)
 
-        # Rysowanie domow
         for x, y, w, h in buildings:
 
             color = random.choice([
@@ -489,7 +577,7 @@ class CityRoadGenerator:
             )
 
     # =====================================
-    # GENEROWANIE PARKOW
+    # PARKI
     # =====================================
 
     def create_parks(self, width, height):
@@ -512,7 +600,6 @@ class CityRoadGenerator:
                 outline=""
             )
 
-            # Drzewa w parku
             for _ in range(random.randint(3, 8)):
 
                 tx = random.randint(x + 5, x + w - 10)
@@ -550,22 +637,17 @@ class CityRoadGenerator:
 
         density = min(10, self.density.get())
 
-        # Siec drog
         roads = self.generate_roads(
             width, height, density
         )
 
-        # Parki
         parks = self.create_parks(width, height)
 
-        # Najpierw chodniki
         self.draw_sidewalks(roads)
 
-        # Nastepnie asfalt
         for points, road_width in roads:
             self.draw_road(points, road_width)
 
-        # Na koncu budynki przy drogach
         self.create_buildings(
             width, height, roads, parks
         )
@@ -584,5 +666,6 @@ if __name__ == "__main__":
     root = tk.Tk()
     app = CityRoadGenerator(root)
     root.mainloop()
+
 
 
