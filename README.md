@@ -6,3 +6,9 @@ Symulacja działania miasta:
 - światła na skrzyżowaniach
 - pauza/przyspieszenie symulacji
 - możliwość zapisania wygenerowanego miasta
+- perspektywa pierwszej osoby
+- cykl dzień i noc
+- kolizje
+- piesi 
+- warunki pogodowe wpływające na ruch pojazdów
+- różne typy dróg jak autostrada i ronda
